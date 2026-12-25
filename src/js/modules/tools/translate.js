@@ -19,6 +19,7 @@ class Tools_translate_class {
 		this.trans_lang_codes = [];
 
 		this.load_translations();
+		this.hook_alertify();
 	}
 
 	//change language
@@ -43,6 +44,27 @@ class Tools_translate_class {
 		else {
 			alertify.error('Translate error, can not find dictionary: ' + lang_code);
 		}
+	}
+
+	//translate alertify popups (error/success/message) using dictionary
+	hook_alertify() {
+		var _this = this;
+		['error', 'success', 'message', 'warning'].forEach(function (fn) {
+			if (typeof alertify[fn] != 'function' || alertify[fn]._zh_hooked) return;
+			var orig = alertify[fn];
+			alertify[fn] = function (msg) {
+				if (typeof msg == 'string' && config.LANG && config.LANG != 'en') {
+					var entry = _this.translations[msg];
+					if (entry && entry[config.LANG]) {
+						msg = entry[config.LANG];
+					}
+				}
+				var args = Array.prototype.slice.call(arguments);
+				args[0] = msg;
+				return orig.apply(alertify, args);
+			};
+			alertify[fn]._zh_hooked = true;
+		});
 	}
 
 	load_translations() {
